@@ -52,6 +52,10 @@ Nothing in the run touches the payouts. Everything below is combat:
 - **Gamble:** after a base-game win, guess red or black. Right doubles the gold and repeats its line hits; wrong loses the gold and the enemy heals those hits. Exactly 50/50, up to 3 times, so the RTP does not move.
 - **Pocket:** hold back the next attack row's strikes, release them later at double strength. Carries over between fights.
 
+## Hero animations
+
+Every class has four animations, idle (ping-pong loop), attack, block and damage, in one 4 × 4 sheet per class. The sheets, a guide and notes on generating new art with Retro Diffusion are in `assets/retro-diffusion/`.
+
 ## Balance
 
 The logic sits between `// ===== LOGIC START =====` and `// ===== LOGIC END =====` and runs in Node for simulation. A simple bot (greedy charm picks, no respins, gambles or pocket) beats the dragon in about 38–47% of runs; a bot that uses the pocket against guards and heavy blows, respins strong attack rows and gambles for kills wins 51–55%.
