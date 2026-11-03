@@ -1,4 +1,5 @@
-# Builds 4x4 animation sheets (rows: idle, attack, block, damage) for each class from the game's own 16x16 sprites.
+# Builds 4x4 animation sheets (rows: idle, attack, block, damage) for every class and enemy from the game's own 16x16 sprites.
+# Usage: python3 make_templates.py <index.html> <output folder>
 import re, sys, os
 from PIL import Image, ImageDraw, ImageFont
 src = open(sys.argv[1]).read()
@@ -49,29 +50,43 @@ def arc(cx, cy, r, a0, a1, n=40):
     import math
     return sorted({(round(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n))), round(cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))) for i in range(n + 1)})
 
+def shield(cell, x, fill, rim, emblem=None):
+    pts = [(xx, y) for xx in range(x, x + 6) for y in range(15, 24) if not (y > 21 and (xx == x or xx == x + 5))]
+    dots(cell, pts, fill); dots(cell, [(x, y) for y in range(15, 22)] + [(xx, 15) for xx in range(x, x + 6)], rim)
+    if emblem: dots(cell, [(x + 2, y) for y in range(16, 23)] + [(x + 3, y) for y in range(16, 23)] + [(xx, 18) for xx in range(x + 1, x + 5)], emblem)
+
+def slash(cell, f, c1, c2, big=False):
+    if f in (1, 2):
+        r = (11 if big else 9) if f == 1 else (9 if big else 7)
+        dots(cell, arc(20, 21, r, -70, 60), c1); dots(cell, arc(20, 21, r - 1, -60, 50), c2)
+
+def bolt(cell, f, big=False):
+    if f >= 1:
+        x, n = 22 + (f - 1) * 3, (4 if big else 3)
+        dots(cell, [(x + a, 17 + b) for a in range(n) for b in range(n)], 'o'); dots(cell, [(x + 1, 18)], 'w')
+        dots(cell, [(x - 1 - k, 18) for k in range(4 if big else 3)], 'y')
+
+def streaks(cell, f, c='w'):
+    if f in (1, 2):
+        for k, y in enumerate((16, 19, 22)):
+            dots(cell, [(23 + i + f, y) for i in range(6 - k)], c if k != 1 else 's')
+
 def effects(cls, kind, f, cell):
     if kind == 'attack':
-        if cls == 'warrior' and f in (1, 2):      # sword slash arc
-            r = 9 if f == 1 else 7
-            dots(cell, arc(20, 21, r, -70, 60), 'w'); dots(cell, arc(20, 21, r - 1, -60, 50), 'y')
-        if cls == 'mage' and f >= 1:              # fire bolt flying out
-            x = 22 + (f - 1) * 3
-            dots(cell, [(x + a, 17 + b) for a in range(3) for b in range(3)], 'o'); dots(cell, [(x + 1, 18)], 'w')
-            dots(cell, [(x - 1 - k, 18) for k in range(3)], 'y')
-        if cls == 'rogue' and f in (1, 2):        # dagger streaks
-            for k, y in enumerate((16, 19, 22)):
-                dots(cell, [(23 + i + f, y) for i in range(6 - k)], 'w' if k != 1 else 's')
+        {'warrior': lambda: slash(cell, f, 'w', 'y'), 'mage': lambda: bolt(cell, f), 'rogue': lambda: streaks(cell, f),
+         'goblin': lambda: streaks(cell, f), 'skeleton': lambda: slash(cell, f, 'w', 's'), 'orc': lambda: slash(cell, f, 's', 'd', True),
+         'dragon': lambda: bolt(cell, f, True), 'bat': lambda: streaks(cell, f, 'R'),
+         'slime': lambda: dots(cell, [(26, 20), (28, 18), (27, 23)] if f in (1, 2) else [], 'l')}[cls]()
     if kind == 'block' and f in (1, 2):
-        if cls == 'warrior':                      # raised shield
-            pts = [(x, y) for x in range(22, 28) for y in range(15, 24) if not (y > 21 and (x == 22 or x == 27))]
-            dots(cell, pts, 'b'); dots(cell, [(24, y) for y in range(16, 23)] + [(25, y) for y in range(16, 23)] + [(x, 18) for x in range(23, 27)], 'Y')
-            dots(cell, [(22, y) for y in range(15, 22)] + [(x, 15) for x in range(22, 28)], 's')
-        if cls == 'mage':                         # arcane barrier
-            dots(cell, arc(15, 22, 10, -70, 70), 'a'); dots(cell, arc(15, 22, 11, -55, 55), 'c')
-        if cls == 'rogue':                        # crossed daggers parry
-            dots(cell, [(21 + i, 15 + i) for i in range(7)] + [(27 - i, 15 + i) for i in range(7)], 's')
-            dots(cell, [(24, 18)], 'w')
-        if f == 2: dots(cell, [(29, 17), (30, 19), (29, 21), (31, 18)], 'y')   # impact sparks
+        if cls == 'warrior': shield(cell, 22, 'b', 's', 'Y')
+        elif cls in ('skeleton',): shield(cell, 22, 'd', 's')
+        elif cls in ('orc', 'goblin'): shield(cell, 22, 'U', 'u')
+        elif cls in ('mage',): dots(cell, arc(15, 22, 10, -70, 70), 'a'); dots(cell, arc(15, 22, 11, -55, 55), 'c')
+        elif cls in ('bat', 'dragon'): dots(cell, arc(15, 22, 10, -80, 80), 'p'); dots(cell, arc(15, 22, 11, -65, 65), 'P')
+        elif cls == 'rogue':
+            dots(cell, [(21 + i, 15 + i) for i in range(7)] + [(27 - i, 15 + i) for i in range(7)], 's'); dots(cell, [(24, 18)], 'w')
+        elif cls == 'slime': dots(cell, arc(15, 25, 10, -90, 0) + arc(15, 25, 10, 180, 270), 'G')   # hardens into a shell
+        if f == 2: dots(cell, [(29, 17), (30, 19), (29, 21), (31, 18)], 'y')
     if kind == 'damage' and f == 0:
         dots(cell, [(17, 16), (19, 18), (16, 19), (18, 14), (20, 15)], 'w')
 
@@ -83,16 +98,16 @@ POSES = {  # per row, per frame: dx, dy, upper, tint
 }
 ROWS = ['idle', 'attack', 'block', 'damage']
 os.makedirs(out, exist_ok=True)
-for cls in ['warrior', 'mage', 'rogue']:
+ENEMIES = ['slime', 'bat', 'goblin', 'skeleton', 'orc', 'dragon']
+for cls in ['warrior', 'mage', 'rogue'] + ENEMIES:
     spr = sprite(SPR[cls])
     sheet = Image.new('RGBA', (CELL * 4, CELL * 4), (0, 0, 0, 0))
     for r, kind in enumerate(ROWS):
         for f, (dx, dy, up, tint) in enumerate(POSES[kind]):
             cell = Image.new('RGBA', (CELL, CELL), (0, 0, 0, 0))
-            if kind in ('block',) or not (kind == 'attack' and cls == 'warrior' and f in (1, 2)):
-                pass
             place(cell, spr, dx, dy, up, tint)
             effects(cls, kind, f, cell)
+            if cls in ENEMIES: cell = cell.transpose(Image.FLIP_LEFT_RIGHT)   # enemies face left, towards the hero
             sheet.alpha_composite(cell, (f * CELL, r * CELL))
     sheet.save(f'{out}/{cls}_sheet_128.png', optimize=True)                     # 1:1, used by the game
     big = sheet.resize((512, 512), Image.NEAREST); big.save(f'{out}/{cls}_sheet_512.png', optimize=True)   # Retro Diffusion input
@@ -105,7 +120,7 @@ for cls in ['warrior', 'mage', 'rogue']:
         d.line([(110, 40 + i * 128), (622, 40 + i * 128)], fill=(67, 54, 95), width=1)
     g.alpha_composite(big, (110, 40))
     font = ImageFont.load_default()
-    d.text((8, 12), f'{cls.upper()}  4x4 grid, 128x128 px per frame', fill=(240, 182, 72), font=font)
+    d.text((8, 12), f'{cls.upper()}  4x4 grid, 128x128 px per frame, faces {"left" if cls in ENEMIES else "right"}', fill=(240, 182, 72), font=font)
     for r, kind in enumerate(ROWS): d.text((10, 40 + r * 128 + 58), f'{r + 1}. {kind}', fill=(243, 230, 201), font=font)
     for f in range(4): d.text((110 + f * 128 + 56, 26), f'frame {f + 1}', fill=(169, 156, 198), font=font)
     g.save(f'{out}/{cls}_guide.png', optimize=True)
