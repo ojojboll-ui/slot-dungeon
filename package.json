@@ -7,7 +7,8 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "par": "node tools/par.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "sprites": "node tools/export-sprites.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"
