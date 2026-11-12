@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>gallery</title>
+<style>body{background:#1a1626;color:#ccc;font:11px monospace;margin:8px} .row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px} figure{margin:0;text-align:center} canvas{image-rendering:pixelated;display:block;background:#2a2438}</style>
+<div id="out"></div>
+<script type="module">
+import { sculpt, makeMats, place } from '../src/gfx/sculpt.js';
+const out = document.getElementById('out');
+const q = new URLSearchParams(location.search), which = q.get('set') || 'symbols', Z = +(q.get('z') || 4);
+export function show(title, items, bg) {
+  const h = document.createElement('div'); h.textContent = title; out.appendChild(h);
+  const row = document.createElement('div'); row.className = 'row'; out.appendChild(row);
+  for (const [name, spr] of items) {
+    for (const mode of ['albedo', 'lit', 'normal']) {
+      const cv = document.createElement('canvas'); cv.width = spr.w; cv.height = spr.h; cv.style.width = spr.w * Z + 'px'; if (bg) cv.style.background = bg;
+      const ctx = cv.getContext('2d'), im = ctx.createImageData(spr.w, spr.h);
+      for (let i = 0; i < spr.w * spr.h; i++) {
+        const k = i * 4, a = spr.albedo[k + 3];
+        if (mode === 'normal') { im.data[k] = spr.normal[k]; im.data[k + 1] = spr.normal[k + 1]; im.data[k + 2] = spr.normal[k + 2]; im.data[k + 3] = a; continue; }
+        let r = spr.albedo[k], g = spr.albedo[k + 1], b = spr.albedo[k + 2];
+        if (mode === 'lit') { // a warm torch from the right, cold ambient: what the game's lighting does
+          const x = i % spr.w, y = (i / spr.w) | 0, nx = spr.normal[k] / 127.5 - 1, ny = spr.normal[k + 1] / 127.5 - 1, nz = spr.normal[k + 2] / 127.5 - 1, em = spr.normal[k + 3] / 255;
+          let lx = spr.w * 1.1 - x, ly = spr.h * 0.2 - y, lz = 14; const ll = Math.hypot(lx, ly, lz); lx /= ll; ly /= ll; lz /= ll;
+          const d = Math.max(0, nx * lx + ny * ly + nz * lz);
+          const L = [0.42 + 1.1 * d, 0.44 + 0.62 * d, 0.6 + 0.3 * d];
+          r = r * (L[0] * (1 - em) + em); g = g * (L[1] * (1 - em) + em); b = b * (L[2] * (1 - em) + em);
+        }
+        im.data[k] = r; im.data[k + 1] = g; im.data[k + 2] = b; im.data[k + 3] = a;
+      }
+      ctx.putImageData(im, 0, 0);
+      const f = document.createElement('figure'); f.appendChild(cv); if (mode === 'albedo') f.appendChild(document.createTextNode(name)); row.appendChild(f);
+    }
+  }
+}
+const mats = makeMats();
+if (which === 'symbols') {
+  const { SYMBOL_ART, ICON_ART } = await import('../src/gfx/symbols.js');
+  show('symbols 34x34', Object.entries(SYMBOL_ART).map(([k, fn]) => [k, sculpt(34, 34, place(fn(), 1, 1, 1), mats)]), '#d9c9a8');
+  show('symbols on dark', Object.entries(SYMBOL_ART).map(([k, fn]) => [k, sculpt(34, 34, place(fn(), 1, 1, 1), mats)]));
+  show('icons 18x18', Object.entries(ICON_ART).concat(Object.entries(SYMBOL_ART)).map(([k, fn]) => [k, sculpt(18, 18, place(fn(), 0.5, 1, 1), mats)]));
+  show('icons 34', Object.entries(ICON_ART).map(([k, fn]) => [k, sculpt(34, 34, place(fn(), 1, 1, 1), mats)]));
+}
+window.show = show; window.mats = mats;
+if (which !== 'symbols') { const m = await import('./gallery-' + which + '.js'); await m.default(show, q); }
+document.title = 'done';
+</script>

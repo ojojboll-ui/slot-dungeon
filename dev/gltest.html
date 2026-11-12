@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { createRenderer } from '../src/gfx/gl.js';
+import { buildAssets } from '../src/gfx/assets.js';
+import { buildBackdrop, FLOOR, BW, BH } from '../src/gfx/backdrop.js';
+import { HEROES, ENEMY_SPECS, buildSheet } from '../src/gfx/characters.js';
+const q = new URLSearchParams(location.search);
+const R = createRenderer(document.getElementById('c')), A = buildAssets(R);
+const biome = { id: q.get('b') || 'crypt', seed: +(q.get('s') || 7), hue: +(q.get('h') || 0), sat: 0, light: +(q.get('l') || 0), fog: 0.5 };
+const bd = buildBackdrop(biome), bt = R.texture(bd.img);
+const hs = buildSheet(HEROES[q.get('hero') || 'knight']), ht = R.texture(hs);
+const ek = q.get('e') || 'skeleton', es = buildSheet(ENEMY_SPECS[ek], { scale: +(q.get('sc') || 1) }), et = R.texture(es);
+R.fx.crt = q.get('crt') !== '0';
+let t = +(q.get('t') || 1.3);
+function draw() {
+  R.resize(); R.ambient = bd.ambient;
+  const top = 16, sy = BH - 200;
+  R.sprite(bt, 0, sy, BW, 200, 0, top, BW, 200);
+  for (const l of bd.lights) R.light(l.x, l.y - sy + top, l.z, l.r, l.color.map(v => v * (1 - 0.15 * l.flicker * Math.sin(t * 9 + l.x))));
+  const gy = top + FLOOR - sy + 12;
+  const f = Math.floor(t * 5) % 4;
+  for (const [tex, sh, x, flip] of [[ht, hs, 56, false], [et, es, 184, true]]) {
+    const fx = flip ? sh.fw - sh.footX : sh.footX;
+    R.sprite(tex, f * sh.fw, 0, sh.fw, sh.fh, x - fx + 6, gy - 3, sh.fw, 6, { color: [0, 0, 0, 0.45], flip, emit: 1 });
+    R.sprite(tex, f * sh.fw, 0, sh.fw, sh.fh, x - fx, gy - sh.footY, sh.fw, sh.fh, { flip });
+  }
+  A.panel(4, 230, 232, 150);
+  const syms = Object.keys(A.sym).slice(0, 10);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { A.rect(8 + c * 45, 236 + r * 46, 43, 44, [0.16, 0.13, 0.2, 1], { emit: 0 }); A.symbol(syms[(r * 5 + c * 3) % 10], 12 + c * 45, 240 + r * 46); }
+  R.light(120, 300, 30, 160, [0.9, 0.8, 0.7]);
+  A.text('BALANCE 20,000', 4, 4, { color: [0.95, 0.72, 0.3, 1] }); A.text('THE WEEPING CRYPT', 236, 4, { align: 'right' });
+  A.text('ONE-ARMED HERO', 120, 392, { scale: 2, align: 'center', color: [0.95, 0.72, 0.3, 1] });
+  A.text('0123456789 ATTACK IN 2: -25 HP! (X3) +96.0%', 120, 414, { align: 'center' });
+  A.glow(60, 120, 26, [0.5, 0.3, 0.1, 1]);
+  R.frame(t);
+}
+draw(); document.title = 'done'; window.redraw = tt => { t = tt; draw(); };
+</script>

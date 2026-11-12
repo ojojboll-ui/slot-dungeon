@@ -1,0 +1,15 @@
+{
+  "name": "slot-dungeon",
+  "version": "6.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One-Armed Hero: a dark fantasy roguelike played on a 96% RTP five-reel slot.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "par": "node tools/par.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

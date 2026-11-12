@@ -1,61 +1,52 @@
-# One-Armed Hero (prototype)
+# One-Armed Hero
 
-A roguelike played on a real five-reel online slot. The machine is fixed and certified at 96% RTP, so you lose money in the long run, like at any casino. The run is where you grow: charms change what every win does in combat.
+A dark-fantasy roguelike played on a five-reel slot machine. Portrait, touch first, one HTML file.
 
-**Play it:** https://ojojboll-ui.github.io/slot-dungeon/ (works on your phone). Or open `index.html` in a browser.
+Play: https://ojojboll-ui.github.io/slot-dungeon/
 
-GitHub Pages publishes from the `gh-pages` branch, so push updates to both `main` and `gh-pages`. It is a single file with no dependencies besides Google Fonts. All pixel art is hand-drawn in code (`SPR`).
+Demo play only. There is no real money in this build.
 
-## The machine
+## The game
 
-Fixed math, the same for every player and every run (`STRIPS`, `PAYTABLE`, `LINES`):
+- **Slot:** 5 × 3 reels, 10 fixed lines, expanding wild on reels 2–4, scatter free spins (10/15/25 at ×3), Hold & Spin
+  with three fixed prizes, bonus buy, a single-reel respin priced at its expected value, and a 50/50 gamble.
+  RTP 96.00%, maximum win 5,000 × bet. The full maths is in [docs/PAR.md](docs/PAR.md).
+- **Dungeon:** every spin is also a turn of combat. The middle row attacks and every win does something: blades hit,
+  shields block, flasks heal. Realms are generated without end, each with its own palette, backdrop, enemies and boss.
+- **The two never mix.** Credits change only through stakes and wins. The hero has separate health, and the dungeon
+  pays in souls, which have no cash value. Nothing in the dungeon alters the reels, the paytable or the RTP.
 
-- 5×3 reels, 30 stops per reel, generated once from a fixed seed.
-- 10 fixed paylines, left to right from reel 1.
-- **Nudging wild** on reels 2–4: nudges to the middle and expands over the whole reel.
-- **Scatter:** 3 / 4 / 5 anywhere give 10 / 15 / 25 free spins with wins ×3. Retriggers.
-- **Hold & Spin:** 6+ coins. Coins stick, 3 respins, every new coin resets the count. Coin values 0.5×–50× bet, filling all 15 cells adds a GRAND of 100× bet.
-- **Bonus buy:** 10 free spins for 24× bet (average return 22.6×).
-- Big Win (10×), Mega Win (25×) and Epic Win (50×) celebrations, a teasing slow-down when two scatters are showing, autoplay and turbo.
+## Build
 
-### PAR sheet
+    npm install
+    npm run build        # writes index.html and dist/artifact.html
+    npm test             # paytable, RNG, wallet and RTP checks
+    npm run par          # exact RTP by full enumeration; add -- --write --mc 20000000 to regenerate docs/PAR.md
 
-From a 20 million spin simulation of this exact machine:
+Everything on screen and everything you hear is generated in code at start-up. There are no image or audio files.
 
-| | |
+| Path | What it holds |
 |---|---|
-| RTP | 96.01% |
-| Base game | 65.12% |
-| Free spins | 19.92% |
-| Hold & Spin | 10.97% |
-| Hit rate | 24.2% |
-| Free spins | about 1 in 117 spins |
-| Hold & Spin | about 1 in 411 spins |
-| Std. dev. per spin | 5.2× bet |
+| `src/slot/` | Reel strips, paytable, evaluation, features, wallet and round history |
+| `src/meta/` | Classes, charms, enemies, realm and map generation, combat rules |
+| `src/gfx/` | Pixel-art sculpting with normal maps, character rigs, backdrops, the WebGL lighting and CRT renderer |
+| `src/audio/` | FM and sample synthesis, the sequencer and the songs |
+| `src/ui/` | Screens, the fight screen, rules and settings overlays |
+| `tools/` | PAR calculation, balance bot, audio checks, build |
 
-If you change `STRIPS`, `PAYTABLE` or the feature constants, re-run the simulation and update `PAR`.
+## Regulatory notes
 
-## The meta game
+Built in line with common remote-gaming technical standards:
 
-Nothing in the run touches the payouts. Everything below is combat:
+- integer credit accounting, with every pay an exact multiple of the stake
+- unbiased draws from the platform's cryptographic generator (rejection sampling)
+- the outcome is settled and saved before it is shown, so an interrupted round resumes with the same result
+- RTP, rules, paytable and line map are available in game; the last 50 rounds are kept in a history
+- session clock, net position and reality checks are always available
+- wins at or below the stake are not celebrated
+- jurisdiction profiles in `src/config.js`: the UK profile removes autoplay, turbo and bonus buy and enforces a
+  2.5 second minimum spin
 
-- **Attack row** (the middle row): weapons there always strike, win or not. Sword and Fire deal 3, Shield gives 4 block. The bet does not change this.
-- **Every win fights.** Each winning line fires its symbol's power. Sword and Fire lines hit for 4 / 10 / 25 per 10 gold of bet, Shield lines block as much, BAR stuns (the enemy attacks a spin later), Seven crits (all damage ×2), Cherry charges your special. Every winning line also adds +1 charge.
-- **Free spins** freeze the enemy. **Hold & Spin** coins also pelt the enemy.
-- **Special:** each class has one, ready at 10 charge (Berserk, Meteor, Lucky Break).
-- **Charms** (5 slots, 18 in total) change those rules, in the style of Balatro's jokers. Forge boosts improve the attack row.
-- **Enemies telegraph their plans** (Slay the Spire style): attacks and heavy blows with a countdown, guarding (half damage), healing, enraging, hexing wilds, sticking a reel. The next step is shown too. Some also have a permanent rule (armor, halved block).
-
-### Your moves
-
-- **Respin a reel:** after a paid spin, respin one reel while the other four stay; their attack row strikes again. Price = expected win ÷ RTP, at least half a bet, so it never beats the house (simulated: overall RTP 71–92% depending on how you use it). One respin per spin.
-- **Gamble:** after a base-game win, guess red or black. Right doubles the gold and repeats its line hits; wrong loses the gold and the enemy heals those hits. Exactly 50/50, up to 3 times, so the RTP does not move.
-- **Pocket:** hold back the next attack row's strikes, release them later at double strength. Carries over between fights.
-
-## Animations
-
-Every class and every enemy has four animations, idle (ping-pong loop), attack, block and damage, in one 4 × 4 sheet each. The sheets, a guide and notes on generating new art with Retro Diffusion are in `assets/retro-diffusion/`.
-
-## Balance
-
-The logic sits between `// ===== LOGIC START =====` and `// ===== LOGIC END =====` and runs in Node for simulation. A simple bot (greedy charm picks, no respins, gambles or pocket) beats the dragon in about 38–47% of runs; a bot that uses the pocket against guards and heavy blows, respins strong attack rows and gambles for kills wins 51–55%.
+**This build cannot be certified as it stands.** A real-money release needs the RNG and game logic on a server, an
+operator wallet integration, testing by an accredited lab (GLI-19 or the local equivalent) and a licence. The
+client-side maths here is the reference implementation that such a server would run.
