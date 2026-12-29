@@ -298,7 +298,7 @@ export function ooze(S, anim, f) {
 
 export function wyrm(S, anim, f) {
   const q = { idle: [[0, 0, 0], [1, -1, 0.02], [1.6, -1.6, 0.04], [0.6, -0.6, 0.02]][f], attack: [[-5, -3, -0.2], [9, 4, 0.3], [12, 6, 0.36], [4, 1, 0.1]][f], block: [[-2, 0, -0.1], [-5, 1, -0.2], [-6, 2, -0.24], [-2, 0, -0.1]][f], damage: [[-4, -1, -0.3], [-8, -2, -0.45], [-5, -1, -0.25], [-1, 0, -0.08]][f] }[anim];
-  const sc = S.scale || 'red', belly = S.belly || 'bone', hornM = S.horn || 'bone', mem = S.membrane || 'membrane';
+  const sc = S.scale || 'red', belly = S.belly || 'bone', hornM = S.horn || 'bone', mem = S.membrane || 'black';
   const base = [18, GROUND - 6], hx = 37 + q[0], hy = 21 + q[1], open = anim === 'attack' && f > 0 && f < 3 ? 5 : anim === 'damage' ? 2.5 : 1;
   const pts = [base, [13, 41], [22, 28 + q[1] * 0.4], [hx - 7, hy + 4]];
   const parts = [

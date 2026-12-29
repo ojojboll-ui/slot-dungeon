@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>One-Armed Hero</title>
+<meta name="claude:search" content="One-Armed Hero: a dark-fantasy roguelike slot machine game. Spin five reels to fight monsters, block and heal, then choose a path through endless generated dungeons. 16-bit pixel art with a CRT look, made for portrait phones. Demo credits only, no real money. Dungeon crawler, casino slot, pixel RPG.">
 <meta name="theme-color" content="#06050a">
 <style>
 :root { --ink: #06050a; --panel: #14101f; --line: #43365f; --text: #f3e6c9; --dim: #a99cc6; --gold: #f0b648; color-scheme: dark; }
@@ -424,7 +425,7 @@ void main(){
     red: { h: 354, s: 0.62, l: 0.36, dith: true },
     purple: { h: 276, s: 0.38, l: 0.3, dith: true },
     black: { h: 256, s: 0.18, l: 0.17, dith: true },
-    membrane: { h: 338, s: 0.46, l: 0.42, dith: true },
+    batwing: { h: 338, s: 0.46, l: 0.42, dith: true },
     dusk: { h: 168, s: 0.34, l: 0.3, dith: true },
     grey: { h: 240, s: 0.07, l: 0.4, dith: true },
     leather: { h: 22, s: 0.42, l: 0.3 },
@@ -2563,7 +2564,7 @@ void main(){
   };
   function bat(S, anim, f) {
     const flap = [0.9, 0.2, -0.7, 0.2][f], k = { idle: [0, 0, 0], attack: [[-3, -2, 0.1], [7, 3, -0.3], [9, 4, -0.36], [3, 1, -0.1]][f], block: [[0, 0, 0], [-1, 1, 0], [-2, 1, 0], [0, 0, 0]][f], damage: [[-4, -2, 0.4], [-7, -3, 0.6], [-4, -1, 0.3], [-1, 0, 0.1]][f] }[anim];
-    const cx = 30 + k[0], cy = 34 + k[1] + [0, -1, -2, -1][f], fur = S.fur || "purple", mem = S.membrane || "membrane";
+    const cx = 30 + k[0], cy = 34 + k[1] + [0, -1, -2, -1][f], fur = S.fur || "purple", mem = S.membrane || "batwing";
     const folded = anim === "block" && f > 0 && f < 3;
     const wing = (side, z, tone) => {
       if (folded) return [poly([cx - 5, cy - 4, cx + 3, cy - 10, cx + 10, cy - 7, cx + 11, cy + 2, cx + 8, cy + 11, cx + 4, cy + 7, cx, cy + 11, cx - 3, cy + 5], mem, z, { bevel: 2, round: true, tone }), cap(cx + 3, cy - 9, cx + 8, cy + 9, 0.9, 0.5, fur, z + 0.3), cap(cx + 3, cy - 9, cx, cy + 9, 0.9, 0.5, fur, z + 0.3)];
@@ -2613,7 +2614,7 @@ void main(){
   }
   function wyrm(S, anim, f) {
     const q = { idle: [[0, 0, 0], [1, -1, 0.02], [1.6, -1.6, 0.04], [0.6, -0.6, 0.02]][f], attack: [[-5, -3, -0.2], [9, 4, 0.3], [12, 6, 0.36], [4, 1, 0.1]][f], block: [[-2, 0, -0.1], [-5, 1, -0.2], [-6, 2, -0.24], [-2, 0, -0.1]][f], damage: [[-4, -1, -0.3], [-8, -2, -0.45], [-5, -1, -0.25], [-1, 0, -0.08]][f] }[anim];
-    const sc = S.scale || "red", belly = S.belly || "bone", hornM = S.horn || "bone", mem = S.membrane || "membrane";
+    const sc = S.scale || "red", belly = S.belly || "bone", hornM = S.horn || "bone", mem = S.membrane || "black";
     const base = [18, GROUND - 6], hx = 37 + q[0], hy = 21 + q[1], open = anim === "attack" && f > 0 && f < 3 ? 5 : anim === "damage" ? 2.5 : 1;
     const pts = [base, [13, 41], [22, 28 + q[1] * 0.4], [hx - 7, hy + 4]];
     const parts = [
