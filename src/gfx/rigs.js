@@ -252,16 +252,23 @@ POSES.claw = {
 
 export function bat(S, anim, f) {
   const flap = [0.9, 0.2, -0.7, 0.2][f], k = { idle: [0, 0, 0], attack: [[-3, -2, 0.1], [7, 3, -0.3], [9, 4, -0.36], [3, 1, -0.1]][f], block: [[0, 0, 0], [-1, 1, 0], [-2, 1, 0], [0, 0, 0]][f], damage: [[-4, -2, 0.4], [-7, -3, 0.6], [-4, -1, 0.3], [-1, 0, 0.1]][f] }[anim];
-  const cx = 30 + k[0], cy = 34 + k[1] + [0, -1, -2, -1][f], fur = S.fur || 'purple', mem = S.membrane || 'black';
+  const cx = 30 + k[0], cy = 34 + k[1] + [0, -1, -2, -1][f], fur = S.fur || 'purple', mem = S.membrane || 'batwing';
+  // A wing is an arm (shoulder, wrist) with three fingers fanning out of the wrist and a scalloped membrane between them.
+  const folded = anim === 'block' && f > 0 && f < 3;
   const wing = (side, z, tone) => {
-    const sx = cx - 1, sy = cy - 2, fl = anim === 'block' && f > 0 && f < 3 ? -1.2 : flap, L = 17;
-    const tip = [sx + side * L * 0.8, sy - fl * 11], mid = [sx + side * L * 0.5, sy - fl * 9 - 3];
-    if (anim === 'block' && f > 0 && f < 3) return poly([sx, sy - 3, cx + 6, cy - 8, cx + 9, cy + 2, cx + 6, cy + 10, cx + 1, cy + 7], mem, 5, { bevel: 2, round: true, tone });
-    return poly([sx, sy - 2, mid[0], mid[1], tip[0], tip[1], tip[0] - side * 3, tip[1] + 6, sx + side * L * 0.55, sy + 3 - fl * 2, sx + side * L * 0.4, sy + 8 - fl * 3, sx + side * L * 0.22, sy + 4, sx, sy + 5], mem, z, { bevel: 1.6, round: true, tone });
+    if (folded) return [poly([cx - 5, cy - 4, cx + 3, cy - 10, cx + 10, cy - 7, cx + 11, cy + 2, cx + 8, cy + 11, cx + 4, cy + 7, cx, cy + 11, cx - 3, cy + 5], mem, z, { bevel: 2, round: true, tone }), cap(cx + 3, cy - 9, cx + 8, cy + 9, 0.9, 0.5, fur, z + 0.3), cap(cx + 3, cy - 9, cx, cy + 9, 0.9, 0.5, fur, z + 0.3)];
+    const sx = cx + side * 3, sy = cy - 3, at = (r, y) => [sx + side * r, sy + y];
+    const wrist = at(10, -7 - flap * 6), tip = at(24, -3 - flap * 13), f2 = at(18.5, 7 - flap * 8), f3 = at(10, 10 - flap * 4), hip = [cx + side * 2, cy + 5];
+    const notch = (p, q, d) => [(p[0] + q[0]) / 2 + (wrist[0] - (p[0] + q[0]) / 2) * d, (p[1] + q[1]) / 2 + (wrist[1] - (p[1] + q[1]) / 2) * d];
+    const bone = (p, q, r) => cap(p[0], p[1], q[0], q[1], r, 0.5, fur, z + 0.3, { tone: tone + 1 });
+    return [
+      poly([sx, sy, ...wrist, ...tip, ...notch(tip, f2, 0.34), ...f2, ...notch(f2, f3, 0.34), ...f3, ...notch(f3, hip, 0.3), ...hip], mem, z, { bevel: 1.4, round: true, tone }),
+      bone([sx, sy], wrist, 1.3), bone(wrist, tip, 1), bone(wrist, f2, 0.7), bone(wrist, f3, 0.7),
+    ];
   };
   const open = anim === 'attack' && (f === 1 || f === 2);
   return rotParts([
-    wing(-1, 1, -1), wing(1, 5, 0),
+    ...(folded ? wing(1, 5, 0) : [...wing(-1, 1, 0), ...wing(1, 1.5, 0)]),
     ell(cx, cy, 5, 6.6, fur, 3, { hk: 3 }), ell(cx + 4, cy - 6, 4.4, 4, fur, 4, { hk: 2.6 }),
     poly([cx + 1.5, cy - 9, cx + 1, cy - 14.5, cx + 4, cy - 10], fur, 3.8, { bevel: 0.8 }), poly([cx + 5, cy - 9.6, cx + 7.5, cy - 14, cx + 7.4, cy - 8.6], fur, 4.1, { bevel: 0.8 }),
     ell(cx + 5.6, cy - 6.6, 1, 1, S.eyes || 'glowR', 6, { emit: 1, flat: 4, noLine: true }),
@@ -291,7 +298,7 @@ export function ooze(S, anim, f) {
 
 export function wyrm(S, anim, f) {
   const q = { idle: [[0, 0, 0], [1, -1, 0.02], [1.6, -1.6, 0.04], [0.6, -0.6, 0.02]][f], attack: [[-5, -3, -0.2], [9, 4, 0.3], [12, 6, 0.36], [4, 1, 0.1]][f], block: [[-2, 0, -0.1], [-5, 1, -0.2], [-6, 2, -0.24], [-2, 0, -0.1]][f], damage: [[-4, -1, -0.3], [-8, -2, -0.45], [-5, -1, -0.25], [-1, 0, -0.08]][f] }[anim];
-  const sc = S.scale || 'red', belly = S.belly || 'bone', hornM = S.horn || 'bone', mem = S.membrane || 'black';
+  const sc = S.scale || 'red', belly = S.belly || 'bone', hornM = S.horn || 'bone', mem = S.membrane || 'membrane';
   const base = [18, GROUND - 6], hx = 37 + q[0], hy = 21 + q[1], open = anim === 'attack' && f > 0 && f < 3 ? 5 : anim === 'damage' ? 2.5 : 1;
   const pts = [base, [13, 41], [22, 28 + q[1] * 0.4], [hx - 7, hy + 4]];
   const parts = [

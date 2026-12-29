@@ -45,6 +45,7 @@ export const MATERIALS = {
   red:     { h: 354, s: 0.62, l: 0.36, dith: true },
   purple:  { h: 276, s: 0.38, l: 0.3,  dith: true },
   black:   { h: 256, s: 0.18, l: 0.17, dith: true },
+  batwing: { h: 338, s: 0.46, l: 0.42, dith: true },
   dusk:    { h: 168, s: 0.34, l: 0.3,  dith: true },
   grey:    { h: 240, s: 0.07, l: 0.4,  dith: true },
   leather: { h: 22,  s: 0.42, l: 0.3 },

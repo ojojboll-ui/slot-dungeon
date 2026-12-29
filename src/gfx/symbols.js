@@ -1,6 +1,6 @@
 // Reel symbols and small icons, drawn on a 32 x 32 grid. Each function returns sculpt parts.
 
-import { ell, cap, poly, box, rotParts, scalePts } from './sculpt.js';
+import { ell, cap, poly, box, rotParts, rotPts, scalePts } from './sculpt.js';
 
 const tri = (x, base, top, w, mat, z, o) => poly([x - w, base, x, top, x + w, base], mat, z, o);
 
@@ -48,13 +48,13 @@ export const SYMBOL_ART = {
   },
   // A notched blade.
   sword() {
+    // Drawn upright and longer than the tile, then turned 45 degrees so it fills the diagonal. The guard stays short, or it reads as an X.
     return rotParts([
-      poly([13.5, 20.5, 13.5, 6, 16, 1.5, 18.5, 6, 18.5, 20.5], 'steel', 2, { bevel: 2.4 }),
-      box(15.55, 6.5, 0.9, 12.5, 'iron', 3, { flat: 1, noLine: true }),
-      poly([8, 20, 24, 20, 22.6, 23, 9.4, 23], 'bronze', 4, { bevel: 1.3, round: true }),
-      ell(8.2, 21.4, 1.6, 1.6, 'bronze', 5), ell(23.8, 21.4, 1.6, 1.6, 'bronze', 5),
-      box(14.6, 22.6, 2.8, 5.6, 'leather', 3, { bevel: 1.1, round: true }),
-      ell(16, 29.2, 2.3, 2.3, 'bronze', 4),
+      poly([12.9, 22, 12.9, 0, 16, -5, 19.1, 0, 19.1, 22], 'steel', 2, { bevel: 2.6 }),
+      box(15.5, 0, 1, 19, 'iron', 3, { flat: 1, noLine: true }),
+      poly([10, 21.4, 22, 21.4, 21, 24.4, 11, 24.4], 'gold', 4, { bevel: 1.3, round: true }),
+      box(14.4, 24, 3.2, 7, 'leather', 3, { bevel: 1.1, round: true }),
+      ell(16, 32.6, 2.5, 2.5, 'gold', 4),
     ], 16, 16, Math.PI / 4);
   },
   // Hellfire.
@@ -108,13 +108,17 @@ export const SYMBOL_ART = {
   },
   // The scatter: a blood moon behind torn cloud.
   moon() {
+    // Outer arc minus an offset inner circle: a waning crescent, horns to the right.
+    const crescent = (cx, cy, r, dx, ri) => {
+      const x = (r * r - ri * ri + dx * dx) / (2 * dx), a = Math.acos(x / r), b = Math.acos((x - dx) / ri), pts = [], n = 22;
+      for (let i = 0; i <= n; i++) { const t = a + (2 * Math.PI - 2 * a) * i / n; pts.push(cx + r * Math.cos(t), cy + r * Math.sin(t)); }
+      for (let i = 1; i < n; i++) { const t = 2 * Math.PI - b - (2 * Math.PI - 2 * b) * i / n; pts.push(cx + dx + ri * Math.cos(t), cy + ri * Math.sin(t)); }
+      return rotPts(pts, cx, cy, -0.35);
+    };
     return [
-      ell(16, 16, 14.5, 14.5, 'moon', 0, { flat: 0, emit: 0.45, noOutline: true }),
-      ell(16, 16, 11.4, 11.4, 'moon', 1, { emit: 0.8, hk: 4, tone: 1 }),
-      ell(12, 11.5, 2.6, 2.4, 'moon', 2, { emit: 0.7, flat: 2, noLine: true }), ell(20.5, 14, 1.8, 1.7, 'moon', 2, { emit: 0.7, flat: 2, noLine: true }),
-      ell(14.5, 20.5, 2.1, 1.9, 'moon', 2, { emit: 0.7, flat: 2, noLine: true }), ell(21, 21, 1.2, 1.2, 'moon', 2, { emit: 0.7, flat: 1, noLine: true }),
-      cap(2.5, 22.5, 19, 24, 1.5, 1.9, 'black', 3, { flat: 1 }), cap(9, 25.5, 24, 26.5, 1.2, 1.3, 'black', 3, { flat: 0 }),
-      cap(13, 8.5, 30, 7.5, 1.1, 1.6, 'black', 3, { flat: 1 }),
+      ell(15.5, 16, 14, 14, 'moon', 0, { flat: 0, emit: 0.35 }),   // the unlit disc
+      poly(crescent(15.5, 16, 14, 7, 10.6), 'moon', 1, { emit: 0.7, bevel: 4, round: true, tone: 1 }),
+      ell(5.6, 14, 1.7, 1.9, 'moon', 2, { emit: 0.6, flat: 2, noLine: true }), ell(8.6, 22.6, 1.9, 1.6, 'moon', 2, { emit: 0.6, flat: 2, noLine: true }), ell(8.4, 8.4, 1.1, 1.1, 'moon', 2, { emit: 0.6, flat: 2, noLine: true }),
     ];
   },
   // A skull. It makes the enemy hurry.
